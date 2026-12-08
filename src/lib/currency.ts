@@ -90,13 +90,18 @@ export function readStoredCurrency(): string {
  * were set up when the app loaded) shows the new currency consistently.
  */
 export function saveCurrency(code: string) {
-  if (!isSupportedCurrency(code) || typeof window === "undefined") return;
+  if (storeCurrency(code)) window.location.reload();
+}
+
+/** Stores the choice without reloading; true when it was saved. The caller reloads when convenient. */
+export function storeCurrency(code: string): boolean {
+  if (!isSupportedCurrency(code) || typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(CURRENCY_STORAGE_KEY, code);
+    return true;
   } catch {
-    return;
+    return false;
   }
-  window.location.reload();
 }
 
 /**

@@ -9,6 +9,7 @@ import { useQuickAdd } from "@/components/money/QuickAddProvider";
 import { useAlerts } from "@/components/providers/context/AlertsContext";
 import { useExpenses } from "@/hooks/expenses/useExpenses";
 import { onboardingApi } from "@/lib/api/onboarding";
+import { readStoredCurrency, storeCurrency } from "@/lib/currency";
 import { notificationPermission, registerNotificationWorker, showSystemNotification } from "@/lib/notify";
 import {
   addSeenSignals,
@@ -36,6 +37,8 @@ interface Engagement {
 }
 
 const EngagementContext = createContext<Engagement | null>(null);
+
+const TOUR_AFTER_RELOAD_KEY = "det:tour-after-setup";
 
 const NOOP: Engagement = { enabled: false, openSetup: () => {}, startTour: () => {} };
 
@@ -355,12 +358,35 @@ export function EngagementProvider({
   useSpendingWatch({ active: enabled && !setupOpen && !tourOpen });
 
   const startTour = useCallback(() => setTourOpen(true), []);
+
+  // Setup changed the currency and reloaded: open the tour the user asked for.
+  useEffect(() => {
+    if (!enabled) return;
+    try {
+      if (window.sessionStorage.getItem(TOUR_AFTER_RELOAD_KEY) !== "1") return;
+      window.sessionStorage.removeItem(TOUR_AFTER_RELOAD_KEY);
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => setTourOpen(true), 600);
+    return () => clearTimeout(t);
+  }, [enabled]);
   const openSetup = useCallback(() => setSetupOpen(true), []);
 
   // New users get the full app tour straight after setup — whether they
   // finished it or chose "Set up later". Every tour step has "Skip tour".
-  const finish = async ({ name, tour }: WizardResult) => {
+  const finish = async ({ currency, name, tour }: WizardResult) => {
     setSetupOpen(false);
+    // A new currency needs a reload (formatters are built at load); the tour resumes after it.
+    if (currency && currency !== readStoredCurrency() && storeCurrency(currency)) {
+      try {
+        if (tour) window.sessionStorage.setItem(TOUR_AFTER_RELOAD_KEY, "1");
+      } catch {
+        // Private mode: the tour can still be started from the help menu.
+      }
+      window.location.reload();
+      return;
+    }
     // The tour opens with its own welcome, so only toast when there is no tour.
     if (!tour) toast.success(`Welcome aboard, ${name}!`, { description: "Your account is set up around you." });
     await queryClient.invalidateQueries();

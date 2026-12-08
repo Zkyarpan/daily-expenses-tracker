@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 
 import { LogoMark } from "@/components/brand/Logo";
+import { Illustration, type IllustrationName } from "@/components/illustrations/Illustrations";
 import { MoneyInput, QuickAmounts } from "@/components/money/fields";
 import { Money } from "@/components/shared/Money";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiErrorMessage } from "@/lib/api/client";
 import { localToday } from "@/lib/api/money";
+import { readStoredCurrency, SUPPORTED_CURRENCIES } from "@/lib/currency";
 import { onboardingApi } from "@/lib/api/onboarding";
 import { writePrefs } from "@/lib/onboarding/prefs";
 import {
@@ -43,8 +45,11 @@ const asMoney = (text: string) => (MONEY_TEXT.test(text.trim()) && Number(text) 
 type FixedRow = { amount: string; id: number; name: string };
 
 const STEPS = ["You", "Your goals", "Income", "Bills", "Saving", "Reminders"] as const;
+const STEP_ART: IllustrationName[] = ["wallet", "target", "coins", "receipt", "jar", "bell"];
 
 export interface WizardResult {
+  /** Currency picked in step 1, applied by the caller (it needs a reload). */
+  currency?: string;
   name: string;
   tour: boolean;
 }
@@ -64,7 +69,7 @@ function Choice({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "focus-visible:ring-ring rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "focus-visible:ring-ring min-h-10 rounded-full border px-3.5 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
         active ? "border-primary bg-primary/10 text-primary font-medium" : "hover:bg-muted",
       )}
     >
@@ -89,6 +94,7 @@ function Wizard({
   const [done, setDone] = useState(false);
 
   const [name, setName] = useState(initial.name);
+  const [currency, setCurrency] = useState(readStoredCurrency);
   const [interests, setInterests] = useState<InterestId[]>([]);
   const [income, setIncome] = useState(initial.income ? String(initial.income) : "");
   const [fixed, setFixed] = useState<FixedRow[]>([{ amount: "", id: 1, name: "Rent" }]);
@@ -170,15 +176,13 @@ function Wizard({
   if (done) {
     return (
       <div className="space-y-6 text-center">
-        <span className="bg-success/12 text-success mx-auto flex size-16 items-center justify-center rounded-2xl">
-          <Check className="size-8" aria-hidden />
-        </span>
+        <Illustration name="trophy" className="animate-pop-in mx-auto h-28 w-auto" />
         <div className="space-y-2">
           <DialogTitle className="text-2xl">You’re all set, {firstName}!</DialogTitle>
           <DialogDescription className="text-base">Your money is set up. Here’s your month at a glance:</DialogDescription>
         </div>
         {incomeValue !== null && (
-          <dl className="bg-muted/50 mx-auto grid max-w-sm grid-cols-3 gap-2 rounded-2xl p-3 text-left">
+          <dl className="bg-surface-raised mx-auto grid max-w-sm grid-cols-3 gap-2 rounded-2xl p-3 text-left">
             <div>
               <dt className="text-muted-foreground text-xs">Take-home</dt>
               <dd className="font-semibold tabular-nums"><Money amount={incomeValue} /></dd>
@@ -194,11 +198,11 @@ function Wizard({
           </dl>
         )}
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button className="gap-1.5" autoFocus onClick={() => onFinish({ name: firstName, tour: true })}>
+          <Button className="gap-1.5" autoFocus onClick={() => onFinish({ currency, name: firstName, tour: true })}>
             <Compass className="size-4" aria-hidden />
             Show me around
           </Button>
-          <Button variant="ghost" className="text-muted-foreground" onClick={() => onFinish({ name: firstName, tour: false })}>
+          <Button variant="ghost" className="text-muted-foreground" onClick={() => onFinish({ currency, name: firstName, tour: false })}>
             Skip tour
           </Button>
         </div>
@@ -207,7 +211,7 @@ function Wizard({
   }
 
   const titles = [
-    { sub: "We’ll set things up around you. It takes about a minute.", title: "Welcome! What should we call you?" },
+    { sub: "We’ll set things up around you. It takes about a minute, and every step can be skipped.", title: "Welcome! What should we call you?" },
     { sub: "Pick everything that applies — we’ll tailor tips and your checklist.", title: `What do you want to do${firstName ? `, ${firstName}` : ""}?` },
     { sub: "Your monthly take-home pay — after tax. Leave it empty if it varies a lot.", title: "How much do you get each month?" },
     { sub: "Money that goes out every month whatever happens. Add amounts for the ones you pay.", title: "What are your fixed bills?" },
@@ -235,9 +239,12 @@ function Wizard({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <DialogTitle className="text-xl sm:text-2xl">{titles[step].title}</DialogTitle>
-        <DialogDescription>{titles[step].sub}</DialogDescription>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <DialogTitle className="text-xl sm:text-2xl">{titles[step].title}</DialogTitle>
+          <DialogDescription>{titles[step].sub}</DialogDescription>
+        </div>
+        <Illustration key={STEP_ART[step]} name={STEP_ART[step]} className="animate-pop-in hidden h-20 w-auto shrink-0 sm:block" />
       </div>
 
       {/* Steps */}
@@ -246,6 +253,20 @@ function Wizard({
           <Label htmlFor="ob-name">Your name</Label>
           <Input id="ob-name" value={name} autoFocus autoComplete="name" placeholder="e.g. Arpan" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && next()} />
           <p className="text-muted-foreground text-xs">Only you see this — it’s used in greetings.</p>
+          <fieldset className="space-y-2 pt-3">
+            <legend className="text-sm font-medium">Your currency</legend>
+            <div className="flex flex-wrap gap-2">
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <Choice key={c.code} active={currency === c.code} onClick={() => setCurrency(c.code)}>
+                  <span aria-hidden>{c.flag}</span> {c.code}
+                  <span className="sr-only"> {c.name}</span>
+                </Choice>
+              ))}
+            </div>
+            <p className="text-muted-foreground text-xs">
+              Sets the symbol on this device. Amounts are never converted; change it any time in Settings.
+            </p>
+          </fieldset>
         </div>
       )}
 
