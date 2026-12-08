@@ -91,7 +91,7 @@ const ExpenseHeader = ({
   currentYear,
   onMonthYearChange,
 }: ExpenseHeaderProps) => {
-  const [showBreakdown, setShowBreakdown] = useState(true);
+  const [showBreakdown, setShowBreakdown] = useState(false);
 
   const categoryRows = useMemo<BreakdownRow[]>(() => {
     const totals = new Map<string, { amount: number; count: number }>();

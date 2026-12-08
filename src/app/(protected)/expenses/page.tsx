@@ -1,28 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Plus, Save, Trash2, Upload, X } from "lucide-react";
-import Link from "next/link";
+import { DownloadSimple, ListBullets, Table } from "@phosphor-icons/react";
+import { Loader2, Plus, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { BulkUpdate } from "@/components/expenses/BulkUpdate";
+import { expensesData } from "@/components/expenses/data/expenseData";
 import { DeleteExpenseDialog } from "@/components/expenses/DeleteExpenseDialog";
 import { ExpenseFormDialog } from "@/components/expenses/ExpenseFormDialog";
 import ExpenseHeader from "@/components/expenses/ExpenseHeader";
 import { ExpenseMobileRow } from "@/components/expenses/ExpenseMobileRow";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
+import { TransactionsTimeline } from "@/components/transactions/TransactionsTimeline";
 import { ExpensesPageSkeleton } from "@/components/shared/PageSkeletons";
 import { Button } from "@/components/ui/button";
 import { CreateExpenseInput, ExpenseWithDetails } from "@/entities/Expense";
 import { useExpenseMutations } from "@/hooks/expenses/useExpenseMutations";
 import { useExpenses } from "@/hooks/expenses/useExpenses";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useArrowKeyNavigation } from "@/hooks/useArrowKeyNavigation";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_MEMBERS,
   DEFAULT_TAGS,
 } from "@/lib/config";
+import { parseLocalDate } from "@/lib/dateUtils";
+import { downloadCsv } from "@/lib/downloadCsv";
+import { getIsDemoMode } from "@/lib/supabase";
 import { getErrorMessage, stripExpenseDetails } from "@/lib/utils";
 
 import { createColumns } from "./columns";
@@ -31,12 +38,61 @@ import { DataTable } from "./data-table";
 /** Stable fallback, so "no data yet" isn't a new array on every render. */
 const NO_EXPENSES: ExpenseWithDetails[] = [];
 
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const csvCell = (value: string | number | null | undefined) => {
+  const text = value === null || value === undefined ? "" : String(value);
+  // Quote, escape quotes, and neutralise spreadsheet formulas (=, +, -, @).
+  const safe = /^[=+\-@]/.test(text) && Number.isNaN(Number(text)) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+/** The month's transactions as CSV (date, description, category, place, paid by, amount). */
+const toCsv = (rows: ExpenseWithDetails[]) =>
+  [
+    ["Date", "Description", "Category", "Place", "Paid by", "Amount"].map(csvCell).join(","),
+    ...[...rows]
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .map((e) =>
+        [
+          `${e.date.getFullYear()}-${String(e.date.getMonth() + 1).padStart(2, "0")}-${String(e.date.getDate()).padStart(2, "0")}`,
+          e.description ?? "",
+          e.categoryName ?? "Uncategorized",
+          e.tagName ?? "",
+          e.memberName ?? "",
+          e.amount.toFixed(2),
+        ]
+          .map(csvCell)
+          .join(","),
+      ),
+  ].join("\n");
+
+/** Demo mode opens on the latest month with sample data; signed-in users on this month. */
+const startingMonth = () => {
+  if (!getIsDemoMode() || expensesData.length === 0) {
+    const now = new Date();
+    return { month: now.getMonth(), year: now.getFullYear() };
+  }
+  const latest = expensesData.reduce((max, e) => {
+    const d = parseLocalDate(e.date);
+    return d > max ? d : max;
+  }, new Date(0));
+  return { month: latest.getMonth(), year: latest.getFullYear() };
+};
+
 const ExpensesPage = () => {
-  const currentDate = new Date();
-  const [currentMonth, setCurrentMonth] = useState(currentDate.getMonth());
-  const [currentYear, setCurrentYear] = useState(currentDate.getFullYear());
+  const [start] = useState(startingMonth);
+  const [currentMonth, setCurrentMonth] = useState(start.month);
+  const [currentYear, setCurrentYear] = useState(start.year);
 
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  // Timeline (default, and always on phones) or the editable spreadsheet table.
+  const [view, setView] = useState<"timeline" | "table">("timeline");
+  const isMobile = useIsMobile();
+  const showTable = view === "table" && !isMobile;
 
   // ── Server data ────────────────────────────────────────────────────────────
   const { data: fetchedData = NO_EXPENSES, isLoading, error: fetchError } = useExpenses(
@@ -251,27 +307,25 @@ const ExpensesPage = () => {
     return <ExpensesPageSkeleton />;
   }
 
+  const monthLabel = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+  const handleExport = () => {
+    downloadCsv(`transactions_${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`, toCsv(localExpenses));
+    toast.success("Export ready", { description: `${localExpenses.length} transactions from ${monthLabel}` });
+  };
+
   const pageHeader = (
     <PageHeader
-      title="Expenses"
-      description={
-        <>
-          Add, edit and review your spending one month at a time.
-          <span className="hidden md:inline"> Click any cell in the table to change it.</span>
-          <span className="md:hidden"> Tap an expense to change it.</span>
-        </>
-      }
+      title="Transactions"
+      description="Everything you spend, one month at a time. Search, filter, edit or import a statement."
       actions={
         <>
-          <Button asChild variant="outline" size="sm" className="gap-1.5">
-            <Link href="/import-expenses">
-              <Upload className="size-3.5" />
-              Import
-            </Link>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={handleExport} disabled={localExpenses.length === 0}>
+            <DownloadSimple size={14} weight="bold" aria-hidden />
+            Export CSV
           </Button>
           <Button size="sm" className="gap-1.5" onClick={handleOpenCreate}>
             <Plus className="size-3.5" />
-            Add expense
+            Add
           </Button>
         </>
       }
@@ -306,8 +360,33 @@ const ExpensesPage = () => {
         total={total}
       />
 
+      {/* View switch (tablets and desktops): timeline or editable table */}
+      <div className="hidden items-center justify-between gap-4 md:flex">
+        <h2 className="text-lg font-semibold">{showTable ? "Edit as a table" : "Timeline"}</h2>
+        <SegmentedControl
+          ariaLabel="View"
+          className="w-64"
+          value={view}
+          onChange={setView}
+          options={[
+            { icon: <ListBullets size={15} weight="bold" aria-hidden />, label: "Timeline", value: "timeline" },
+            { icon: <Table size={15} weight="bold" aria-hidden />, label: "Table", value: "table" },
+          ]}
+        />
+      </div>
+
+      {!showTable && (
+        <TransactionsTimeline
+          expenses={localExpenses}
+          monthLabel={monthLabel}
+          onAdd={handleOpenCreate}
+          onDelete={handleOpenDelete}
+          onEdit={handleOpenEdit}
+        />
+      )}
+
       {/* Selection bar: bulk edit + delete for the ticked rows */}
-      {selectedIds.length > 0 && (
+      {showTable && selectedIds.length > 0 && (
         <BulkUpdate onApplyBulkUpdate={handleBulkUpdate} selectedCount={selectedIds.length}>
           <Button
             disabled={isDeleting}
@@ -334,7 +413,8 @@ const ExpensesPage = () => {
         </BulkUpdate>
       )}
 
-      {/* Table (a tappable list on phones) */}
+      {/* Spreadsheet table: click any cell to change it, then save */}
+      {showTable && (
       <DataTable
         columns={columns}
         data={localExpenses}
@@ -355,6 +435,7 @@ const ExpensesPage = () => {
           />
         )}
       />
+      )}
 
       {/* Floating save bar — only while there are unsaved edits */}
       {hasUnsavedChanges && (
