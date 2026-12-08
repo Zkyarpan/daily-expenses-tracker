@@ -18,32 +18,21 @@ export const GREEN = "oklch(0.70 0.15 145)";
 export const ORANGE = "oklch(0.75 0.18 75)";
 export const RED = "oklch(0.65 0.20 25)";
 
-// src/lib/utils.ts
+/**
+ * One hue per category, at matched lightness/chroma so no category shouts
+ * louder than another. Used by charts, meters and <CategoryIcon> tiles
+ * (via src/lib/categoryVisuals.ts).
+ */
 export const CATEGORY_COLORS_BY_NAME = {
-  // Cyan (water/electricity)
-  Car: "oklch(0.50 0.14 260)",
-
-  // Blue (sky/ocean)
-  Gifts: "oklch(0.72 0.20 15)",
-
-  Grocery: "oklch(0.65 0.20 145)",
-
-  // Orange (food/warmth)
-  Misc: "oklch(0.60 0.15 280)",
-
-  // Red-Orange (celebration)
-  Petrol: "oklch(0.55 0.18 80)",
-
-  // Purple (miscellaneous)
-  Shopping: "oklch(0.68 0.24 340)",
-
-  // Green (fresh produce)
-  Takeout: "oklch(0.70 0.22 35)",
-
-  // Pink/Magenta (retail/fashion)
-  Travel: "oklch(0.62 0.20 240)",
-  // Yellow-Green (fuel/energy)
-  Utilities: "oklch(0.58 0.16 200)", // Dark Blue (automotive)
+  Car: "oklch(0.56 0.15 275)", // indigo
+  Gifts: "oklch(0.64 0.17 22)", // coral
+  Grocery: "oklch(0.6 0.15 148)", // fresh green
+  Misc: "oklch(0.6 0.04 250)", // slate
+  Petrol: "oklch(0.72 0.15 80)", // amber
+  Shopping: "oklch(0.63 0.17 355)", // rose
+  Takeout: "oklch(0.68 0.16 50)", // tangerine
+  Travel: "oklch(0.62 0.13 235)", // sky
+  Utilities: "oklch(0.6 0.1 195)", // teal
 } as const;
 
 // Series colours for people, places and other non-category breakdowns. These

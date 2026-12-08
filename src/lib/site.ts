@@ -27,6 +27,6 @@ export const SITE = {
   name: "Daily Expenses",
   /** Short headline for titles and share cards. */
   tagline: "Spending, savings and who owes who — in one place",
-  themeColor: { dark: "#0a0f12", light: "#f7fbfb" },
+  themeColor: { dark: "#0b1410", light: "#f7f8f5" },
   url: (fromEnv || (vercel ? `https://${vercel}` : "http://localhost:3001")).replace(/\/+$/, ""),
 } as const;

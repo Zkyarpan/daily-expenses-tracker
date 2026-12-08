@@ -13,7 +13,7 @@ export default function OpengraphImage() {
     (
       <div
         style={{
-          background: "linear-gradient(150deg, #009689 0%, #00746d 45%, #002f30 100%)",
+          background: "linear-gradient(150deg, #1E9466 0%, #167D56 45%, #0B3A28 100%)",
           color: "white",
           display: "flex",
           flexDirection: "column",

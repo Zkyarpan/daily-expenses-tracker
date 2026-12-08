@@ -52,7 +52,7 @@ function StatRow({ count, className }: { className?: string; count: number }) {
 /** A card-shaped block with a title line, used for charts and panels. */
 function PanelSkeleton({ className, height = "h-64" }: { className?: string; height?: string }) {
   return (
-    <div aria-hidden className={cn("bg-card space-y-5 rounded-2xl p-5 shadow-md sm:p-6", className)}>
+    <div aria-hidden className={cn("bg-card space-y-5 rounded-3xl p-5 shadow-md sm:p-6", className)}>
       <div className="space-y-2">
         <Skeleton className="h-4 w-36 rounded-full" />
         <Skeleton className="h-3 w-52 max-w-full rounded-full" />
@@ -89,31 +89,23 @@ function TableSkeleton({ rows = 6 }: { rows?: number }) {
 
 export function DashboardPageSkeleton() {
   return (
-    <Loading label="Loading dashboard…">
-      {/* Hero: greeting + this month's number, action tiles beside it */}
-      <div aria-hidden className="bg-card grid gap-6 rounded-3xl p-5 shadow-md sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-        <div className="space-y-3">
-          <Skeleton className="h-3.5 w-40 rounded-full" />
-          <Skeleton className="h-8 w-56 max-w-full rounded-lg" />
-          <Skeleton className="mt-4 h-4 w-28 rounded-full" />
-          <Skeleton className="h-12 w-48 rounded-lg" />
-          <Skeleton className="h-4 w-64 max-w-full rounded-full" />
+    <Loading label="Loading your overview…">
+      {/* Bento: hero + budget health, three tiles, chart + categories, lists */}
+      <div aria-hidden className="grid gap-4 sm:gap-5 lg:grid-cols-12">
+        <div className="bg-primary/15 relative h-[360px] overflow-hidden rounded-[28px] lg:col-span-8">
+          <div className="absolute top-8 left-8 space-y-4">
+            <Skeleton className="bg-primary/20 h-6 w-32 rounded-full" />
+            <Skeleton className="bg-primary/20 h-6 w-56 rounded-lg" />
+            <Skeleton className="bg-primary/20 mt-6 h-14 w-64 rounded-xl" />
+            <Skeleton className="bg-primary/20 h-5 w-48 rounded-full" />
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-16 rounded-2xl" />
-          ))}
-        </div>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <PanelSkeleton height="h-[300px]" />
-          <PanelSkeleton height="h-[280px]" />
-        </div>
-        <div className="space-y-6">
-          <PanelSkeleton height="h-[260px]" />
-          <PanelSkeleton height="h-[180px]" />
-        </div>
+        <PanelSkeleton height="h-[280px]" className="lg:col-span-4" />
+        {Array.from({ length: 3 }, (_, i) => (
+          <PanelSkeleton key={i} height="h-[88px]" className="lg:col-span-4" />
+        ))}
+        <PanelSkeleton height="h-[300px]" className="lg:col-span-8" />
+        <PanelSkeleton height="h-[300px]" className="lg:col-span-4" />
       </div>
     </Loading>
   );
@@ -283,7 +275,7 @@ export function ImportPageSkeleton() {
       <Skeleton aria-hidden className="h-[66px] w-full rounded-2xl" />
       <div aria-hidden className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {Array.from({ length: 2 }, (_, i) => (
-          <div key={i} className="bg-card space-y-5 rounded-2xl p-5 shadow-md sm:p-6">
+          <div key={i} className="bg-card space-y-5 rounded-3xl p-5 shadow-md sm:p-6">
             <div className="flex items-start gap-3">
               <Skeleton className="size-10 rounded-xl" />
               <div className="flex-1 space-y-2">
@@ -310,7 +302,7 @@ export function TrackersPageSkeleton({ withHeader = true }: { withHeader?: boole
       </div>
       <div aria-hidden className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {Array.from({ length: 2 }, (_, i) => (
-          <div key={i} className="bg-card space-y-5 rounded-2xl p-5 shadow-md sm:p-6">
+          <div key={i} className="bg-card space-y-5 rounded-3xl p-5 shadow-md sm:p-6">
             <div className="flex items-center gap-3">
               <Skeleton className="size-2.5 rounded-full" />
               <Skeleton className="h-4 w-36 rounded-full" />

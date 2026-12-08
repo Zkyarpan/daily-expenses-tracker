@@ -22,14 +22,14 @@ const buttonVariants = cva(
       },
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.98]",
+          "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(0_0_0/0.12),0_6px_16px_-8px_var(--primary)] hover:bg-primary/92 active:scale-[0.98]",
         destructive:
           "bg-destructive text-white shadow-sm hover:bg-destructive/90 active:scale-[0.98] focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/80",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 active:scale-[0.98]",
         link: "text-primary underline-offset-4 hover:underline rounded-none",
         outline:
-          "border-2 border-border bg-background shadow-none hover:bg-accent hover:text-accent-foreground hover:border-accent dark:bg-input/30 dark:border-input dark:hover:bg-input/50 active:scale-[0.98]",
+          "border border-border bg-card shadow-xs hover:bg-muted hover:text-foreground dark:bg-input/20 dark:border-input dark:hover:bg-input/40 active:scale-[0.98]",
         secondary:
           "bg-secondary text-secondary-foreground shadow-none hover:bg-secondary/80 active:scale-[0.98]",
       },

@@ -41,7 +41,7 @@ export function Delta({ delta }: { delta: StatCardDelta }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-medium tabular-nums",
+        "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold tabular-nums",
         isGood === null && "bg-muted text-muted-foreground",
         isGood === true && "bg-success/10 text-success",
         isGood === false && "bg-destructive/10 text-destructive",
@@ -74,12 +74,12 @@ export function StatCard({
           <div className="text-muted-foreground min-w-0 text-[13px] leading-5 font-medium sm:text-sm">{label}</div>
           {/* Decorative: hidden in two-up phone grids so the label has room. */}
           {Icon && (
-            <span className="bg-muted text-muted-foreground -mt-0.5 hidden size-8 shrink-0 items-center justify-center rounded-lg min-[26rem]:flex">
-              <Icon aria-hidden className="size-4" />
+            <span className="cat-tile -mt-0.5 hidden size-10 shrink-0 items-center justify-center rounded-[13px] min-[26rem]:flex" style={{ "--cat": "var(--primary)" } as React.CSSProperties}>
+              <Icon aria-hidden className="size-[18px]" />
             </span>
           )}
         </div>
-        <div className="truncate text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+        <div className="figure truncate text-xl font-semibold sm:text-[1.65rem] sm:leading-8">
           {value}
         </div>
         {(delta || hint) && (

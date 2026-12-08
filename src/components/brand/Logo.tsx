@@ -27,9 +27,9 @@ export function LogoMark({ className, title }: { className?: string; title?: str
     >
       <defs>
         <linearGradient id={bg} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2BC4AE" />
-          <stop offset="0.5" stopColor="#00877C" />
-          <stop offset="1" stopColor="#004A4B" />
+          <stop offset="0" stopColor="#36C08C" />
+          <stop offset="0.5" stopColor="#167D56" />
+          <stop offset="1" stopColor="#0C4A33" />
         </linearGradient>
         <radialGradient id={shine} cx="0.2" cy="0.1" r="0.75">
           <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
@@ -44,7 +44,7 @@ export function LogoMark({ className, title }: { className?: string; title?: str
       {/* Tick: money on track */}
       <path d="M10.7 18.3l2.4 2.4 4.6-4.9" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
       {/* Spark */}
-      <path d="M23.1 3.4c.5 3.3 2 4.8 5.3 5.3-3.3.5-4.8 2-5.3 5.3-.5-3.3-2-4.8-5.3-5.3 3.3-.5 4.8-2 5.3-5.3z" fill="#F9D04F" />
+      <path d="M23.1 3.4c.5 3.3 2 4.8 5.3 5.3-3.3.5-4.8 2-5.3 5.3-.5-3.3-2-4.8-5.3-5.3 3.3-.5 4.8-2 5.3-5.3z" fill="#C9F36B" />
     </svg>
   );
 }

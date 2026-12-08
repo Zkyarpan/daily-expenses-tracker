@@ -34,11 +34,11 @@ export function PageHeader({
             {eyebrow}
           </div>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem] sm:leading-9">
+        <h1 className="text-[1.75rem] leading-9 font-semibold sm:text-[2.1rem] sm:leading-[2.6rem]">
           {title}
         </h1>
         {description && (
-          <p className="text-muted-foreground max-w-2xl text-sm leading-6">
+          <p className="text-muted-foreground max-w-2xl text-[15px] leading-6">
             {description}
           </p>
         )}
