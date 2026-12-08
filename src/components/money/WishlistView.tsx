@@ -199,7 +199,7 @@ export function WishlistView() {
     return (
       <div className="space-y-6">
         <PageHeader {...HEADER} />
-        <EmptyState headingLevel="h2" icon={Gift} title="Needs a signed-in account" description="Your wishlist saves to your own account, so it isn’t available with demo data." />
+        <EmptyState headingLevel="h2" icon={Gift} illustration="cards" title="Keep a wishlist once you’re signed in" description="Your wishlist saves to your own account, so it isn’t available with demo data." />
       </div>
     );
   }
@@ -246,6 +246,7 @@ export function WishlistView() {
         <EmptyState
           headingLevel="h2"
           icon={Gift}
+          illustration="cards"
           title={bought.length > 0 ? "Everything on your list is bought" : "Your wishlist is empty"}
           description="Add things you’d like to buy. Put money aside for them over time, and mark them bought when you get them."
           actions={addButton}

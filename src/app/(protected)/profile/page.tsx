@@ -28,7 +28,8 @@ export default async function ProfilePage({
         <EmptyState
           headingLevel="h2"
           icon={UserRound}
-          title="Profiles need a signed-in account"
+          illustration="cards"
+          title="Settings are saved to your account"
           description="You are using demo data. Connect Supabase and sign in to edit your profile, change your password and load sample data into your own account."
           actions={
             <Button asChild size="sm">

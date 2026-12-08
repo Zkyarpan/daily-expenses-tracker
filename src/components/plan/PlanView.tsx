@@ -136,6 +136,7 @@ function MonthBreakdown({ onEditSalary, summary }: { onEditSalary: () => void; s
         <EmptyState
           variant="plain"
           icon={Wallet}
+          illustration="wallet"
           title="Start with your salary"
           description="Add what you take home each month — then your rent, bills and goals."
           actions={
@@ -420,7 +421,7 @@ export function PlanView() {
     return (
       <div className="space-y-6">
         <PageHeader {...HEADER} />
-        <EmptyState headingLevel="h2" icon={Target} title="Needs a signed-in account" description="Your plan is saved to your own account." />
+        <EmptyState headingLevel="h2" icon={Target} illustration="target" title="Plan your savings once you're signed in" description="Your salary split, fixed bills and savings goals are saved to your own account, so they aren't available with demo data." />
       </div>
     );
   }
@@ -517,6 +518,7 @@ export function PlanView() {
             <EmptyState
               variant="plain"
               icon={Target}
+              illustration="jar"
               title="No goals yet"
               description="An emergency fund, a holiday, a deposit… add one and see how much to save each month."
               actions={

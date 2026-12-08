@@ -288,7 +288,7 @@ export function LendBorrowView() {
     return (
       <div className="space-y-6">
         <PageHeader {...HEADER} />
-        <EmptyState headingLevel="h2" icon={HandCoins} title="Needs a signed-in account" description="Lend & borrow saves to your own account, so it isn’t available with demo data." />
+        <EmptyState headingLevel="h2" icon={HandCoins} illustration="coins" title="Track who owes who once you’re signed in" description="Lend & borrow saves to your own account, so it isn’t available with demo data." />
       </div>
     );
   }
@@ -382,6 +382,7 @@ export function LendBorrowView() {
           <EmptyState
             variant="plain"
             icon={HandCoins}
+            illustration="coins"
             title={data.ious.length === 0 ? "No one owes anyone yet" : "Nothing here"}
             description={
               data.ious.length === 0
