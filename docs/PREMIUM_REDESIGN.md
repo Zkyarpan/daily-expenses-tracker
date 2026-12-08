@@ -169,7 +169,7 @@ The About & credits page (`/credits`) states only what the repository records:
 | --- | --- |
 | `tests/dashboardOverview.test.ts` (overview maths, budget health, headline, bills, insight) | 16 / 16 pass |
 | `tests/analyticsHighlights.test.ts` (plain-language highlights) | 6 / 6 pass |
-| Full suite `npm test` | **pending** |
+| Full suite `npm test` (113 suites) | 583 / 583 pass, 0 fail (140 s, 8 Dec 2026) |
 
 ### Static checks and build
 
