@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircle, PiggyBank, Plus, TrendingDown } from "lucide-react";
+import { CheckCircle, Plus, Warning, XCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { AlertBanner } from "@/components/alerts/AlertBanner";
@@ -10,16 +10,20 @@ import { BudgetFormDialog } from "@/components/budgets/BudgetFormDialog";
 import { DeleteBudgetDialog } from "@/components/budgets/DeleteBudgetDialog";
 import MonthYearSelector from "@/components/expenses/MonthYearSelector";
 import { useAlerts } from "@/components/providers/context/AlertsContext";
+import { BudgetRing, HEALTH_COPY } from "@/components/dashboard/BudgetHealthCard";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Budget, BudgetWithSpending } from "@/entities/Budget";
 import { useMonthAlertSync } from "@/hooks/alerts/useSpendingAlerts";
 import { useBudgetMutations } from "@/hooks/budgets/useBudgetMutations";
 import { useBudgets } from "@/hooks/budgets/useBudgets";
 import { DEFAULT_CATEGORIES } from "@/lib/config";
+import { budgetSummaryHeadline, type BudgetHealthSummary, summarizeBudgets } from "@/lib/dashboard/overview";
 import { supabase } from "@/lib/supabase";
-import { formatCurrency, getErrorMessage } from "@/lib/utils";
+import { cn, formatCurrency, getErrorMessage } from "@/lib/utils";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -28,27 +32,38 @@ const MONTH_NAMES = [
 
 function BudgetCardSkeleton() {
   return (
-    <Card className="shadow-sm">
-      <CardContent className="space-y-4 p-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Skeleton className="size-7 rounded-md" />
-            <Skeleton className="h-4 w-24" />
-          </div>
+    <div aria-hidden className="bg-card space-y-5 rounded-3xl p-5 shadow-md sm:p-6">
+      <div className="flex items-center gap-3.5">
+        <Skeleton className="size-14 rounded-[18px]" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-20 rounded-full" />
         </div>
-        <div className="flex items-end justify-between">
-          <Skeleton className="h-6 w-20" />
-          <Skeleton className="h-4 w-16" />
-        </div>
-        <div className="space-y-1.5">
-          <Skeleton className="h-1.5 w-full rounded-full" />
-          <div className="flex justify-between">
-            <Skeleton className="h-3 w-12" />
-            <Skeleton className="h-3 w-16" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+      <Skeleton className="h-8 w-32" />
+      <Skeleton className="h-3 w-full rounded-full" />
+      <Skeleton className="h-10 w-full rounded-2xl" />
+    </div>
+  );
+}
+
+function OverallStatus({ summary }: { summary: BudgetHealthSummary }) {
+  const copy = HEALTH_COPY[summary.status];
+  const Icon = copy.icon;
+  return (
+    <div>
+      <p className={cn("flex items-center gap-1.5 text-lg font-semibold", copy.tone)}>
+        <Icon size={20} weight="fill" aria-hidden />
+        {budgetSummaryHeadline(summary)}
+      </p>
+      <p className="text-muted-foreground mt-0.5 text-sm">
+        {summary.status === "healthy"
+          ? "Every budget is under 80% of its limit."
+          : summary.status === "approaching"
+            ? "At least one budget has passed 80% of its limit."
+            : "At least one budget has gone over its limit."}
+      </p>
+    </div>
   );
 }
 
@@ -142,134 +157,117 @@ export default function BudgetsPage() {
   const isDemo = !supabase;
   const isReady = !isDemo && !isTableMissing;
 
+  const isCurrentMonth = year === now.getFullYear() && month0 === now.getMonth();
+  const daysInMonth = new Date(year, month1, 0).getDate();
+  const daysLeft = isCurrentMonth ? daysInMonth - now.getDate() + 1 : null;
+  const summary = summarizeBudgets(budgets);
+
   return (
     <div className="space-y-6">
-      {/* Page header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight" style={{ letterSpacing: "-0.025em" }}>
-            Monthly Budgets
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Set spending limits by category and track your progress.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <MonthYearSelector
-            currentMonth={month0}
-            currentYear={year}
-            onMonthYearChange={handleMonthYearChange}
-          />
-          {isReady && (
-            <Button size="sm" className="gap-1.5" onClick={handleOpenCreate}>
-              <Plus className="size-3.5" />
-              Add budget
+      <PageHeader
+        title="Budgets"
+        description="Monthly limits per category, checked against what you actually spend. We alert you at 80% and when you go over."
+        actions={
+          isReady ? (
+            <Button className="gap-1.5" onClick={handleOpenCreate}>
+              <Plus size={16} weight="bold" aria-hidden />
+              New budget
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      {/* Summary row */}
-      {!isLoading && budgets.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-5">
-          <div className="min-w-0 rounded-lg border border-border/60 bg-card p-3 shadow-sm sm:p-4">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Total limit
-            </p>
-            <p className="mt-1.5 text-[15px] font-semibold tabular-nums tracking-tight sm:text-xl">
-              {formatCurrency(totalLimit)}
-            </p>
-          </div>
-          <div className="min-w-0 rounded-lg border border-border/60 bg-card p-3 shadow-sm sm:p-4">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Total spent
-            </p>
-            <p className="mt-1.5 text-[15px] font-semibold tabular-nums tracking-tight sm:text-xl">
-              {formatCurrency(totalSpent)}
-            </p>
-          </div>
-          {/* Over budget reads as a plain figure with a small status line,
-              not a large red negative number. */}
-          <div className="min-w-0 rounded-lg border border-border/60 bg-card p-3 shadow-sm sm:p-4">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              {isOverall ? "Over by" : "Remaining"}
-            </p>
-            <p className="mt-1.5 text-[15px] font-semibold tabular-nums tracking-tight sm:text-xl">
-              {formatCurrency(Math.abs(totalRemaining))}
-            </p>
-            <p
-              className={`mt-1 flex items-center gap-1.5 text-[11px] font-medium ${
-                isOverall ? "text-destructive" : "text-success"
-              }`}
-            >
-              <span aria-hidden className={`size-1.5 rounded-full ${isOverall ? "bg-destructive" : "bg-success"}`} />
-              {isOverall ? "Over overall" : "On track"}
-            </p>
-          </div>
-        </div>
-      )}
+      <MonthYearSelector currentMonth={month0} currentYear={year} onMonthYearChange={handleMonthYearChange} />
 
       {/* Spending alerts banner */}
-      {!isDemo && currentMonthAlerts.length > 0 && (
-        <AlertBanner
-          alerts={currentMonthAlerts}
-          onDismiss={dismissAlert}
-        />
+      {!isDemo && currentMonthAlerts.length > 0 && <AlertBanner alerts={currentMonthAlerts} onDismiss={dismissAlert} />}
+
+      {/* Month summary: overall health ring + totals */}
+      {!isLoading && summary && (
+        <section aria-label="Month summary" className="bg-card grid gap-6 rounded-3xl p-5 shadow-md sm:p-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
+          <div className="flex items-center gap-5">
+            <BudgetRing percent={summary.percent} status={summary.status} />
+            <div className="min-w-0 md:hidden">
+              <OverallStatus summary={summary} />
+            </div>
+          </div>
+          <div className="min-w-0 space-y-4">
+            <div className="hidden md:block">
+              <OverallStatus summary={summary} />
+            </div>
+            <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+              {[
+                { label: "Budgeted", value: totalLimit },
+                { label: "Spent", value: totalSpent },
+                { label: isOverall ? "Over by" : "Left", value: Math.abs(totalRemaining) },
+              ].map((item) => (
+                <div key={item.label} className="bg-surface-raised min-w-0 rounded-2xl px-3 py-3 sm:px-4">
+                  <dt className="text-muted-foreground text-xs font-medium">{item.label}</dt>
+                  <dd className="figure mt-1 truncate text-base font-semibold sm:text-xl">{formatCurrency(item.value)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle size={14} weight="fill" className="text-success" aria-hidden /> {summary.healthy} healthy
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Warning size={14} weight="fill" className="text-warning" aria-hidden /> {summary.approaching} close to limit
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <XCircle size={14} weight="fill" className="text-destructive" aria-hidden /> {summary.exceeded} over
+              </span>
+              {daysLeft !== null && <span>· {daysLeft} {daysLeft === 1 ? "day" : "days"} left in {MONTH_NAMES[month0]}</span>}
+            </p>
+          </div>
+        </section>
       )}
 
-      {/* Demo mode banner */}
+      {/* Demo mode */}
       {isDemo && (
-        <Card className="border-dashed shadow-none">
-          <CardContent className="flex flex-col items-center justify-center py-14 text-center">
-            <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-muted">
-              <PiggyBank className="size-6 text-muted-foreground" />
-            </div>
-            <p className="font-semibold">Budgets require a Supabase connection</p>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Configure your Supabase credentials in{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
-              and apply the budgets migration to use this feature.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          headingLevel="h2"
+          illustration="gauge"
+          title="Budgets are saved to your account"
+          description={
+            <>
+              Sign in to set monthly limits per category. Budgets are checked against your real expenses and the app
+              alerts you at 80% and again when you go over. (This server is in demo mode: Supabase isn’t configured in{" "}
+              <code className="bg-muted rounded px-1 py-0.5 text-xs">.env.local</code>.)
+            </>
+          }
+        />
       )}
 
       {/* Setup state */}
       {!isDemo && isTableMissing && (
-        <Card className="border-dashed shadow-none">
-          <CardContent className="mx-auto max-w-lg py-14 text-center">
-            <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-warning/10">
-              <AlertCircle className="size-6 text-warning" />
-            </div>
-            <p className="font-semibold">Budgets need a one-time database setup</p>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              The <code className="rounded bg-muted px-1 py-0.5 text-xs">budgets</code> table
-              doesn&apos;t exist yet. Open the Supabase SQL Editor, paste the contents of{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">
-                supabase/migrations/20240006000000_create_budgets_table.sql
-              </code>{" "}
+        <EmptyState
+          headingLevel="h2"
+          illustration="gauge"
+          title="Budgets need a one-time database setup"
+          description={
+            <>
+              The <code className="bg-muted rounded px-1 py-0.5 text-xs">budgets</code> table doesn&apos;t exist yet. Open the
+              Supabase SQL Editor, paste{" "}
+              <code className="bg-muted rounded px-1 py-0.5 text-xs">supabase/migrations/20240006000000_create_budgets_table.sql</code>{" "}
               and click Run. Then reload this page.
-            </p>
-          </CardContent>
-        </Card>
+            </>
+          }
+        />
       )}
 
       {/* Error state */}
       {isError && !isDemo && (
-        <Card className="border-destructive/30 shadow-none">
-          <CardContent className="flex flex-col items-center py-10 text-center">
-            <AlertCircle className="mb-3 size-8 text-destructive" />
-            <p className="font-semibold text-destructive">Failed to load budgets</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {getErrorMessage(error, "An unexpected error occurred.")}
-            </p>
-          </CardContent>
-        </Card>
+        <ErrorState
+          title="Budgets could not be loaded"
+          message={getErrorMessage(error, "An unexpected error occurred.")}
+          onRetry={() => window.location.reload()}
+        />
       )}
 
       {/* Loading state */}
       {isLoading && !isDemo && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <BudgetCardSkeleton key={i} />
           ))}
@@ -278,36 +276,28 @@ export default function BudgetsPage() {
 
       {/* Empty state */}
       {!isLoading && !isError && isReady && budgets.length === 0 && (
-        <Card className="border-dashed shadow-none">
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-primary/10">
-              <TrendingDown className="size-6 text-primary" />
-            </div>
-            <p className="font-semibold">
-              No budgets for {MONTH_NAMES[month0]} {year}
-            </p>
-            <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
-              Add a budget to start tracking your spending limits against actual expenses.
-            </p>
-            <Button className="mt-6 gap-1.5" size="sm" onClick={handleOpenCreate}>
-              <Plus className="size-3.5" />
-              Add your first budget
+        <EmptyState
+          headingLevel="h2"
+          illustration="gauge"
+          title={`No budgets for ${MONTH_NAMES[month0]} ${year}`}
+          description="Pick a category and a monthly limit. We’ll compare it with what you actually spend and warn you before you go over."
+          actions={
+            <Button className="gap-1.5" onClick={handleOpenCreate}>
+              <Plus size={16} weight="bold" aria-hidden />
+              Create your first budget
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       )}
 
       {/* Budget cards grid */}
       {!isLoading && !isError && !isDemo && budgets.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {budgets.map((b) => (
-            <BudgetCard
-              key={b.id}
-              budget={b}
-              onEdit={handleOpenEdit}
-              onDelete={handleOpenDelete}
-            />
-          ))}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[...budgets]
+            .sort((x, y) => y.spent / y.limitAmount - x.spent / x.limitAmount)
+            .map((b) => (
+              <BudgetCard key={b.id} budget={b} daysLeft={daysLeft} onEdit={handleOpenEdit} onDelete={handleOpenDelete} />
+            ))}
         </div>
       )}
 

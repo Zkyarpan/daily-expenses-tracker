@@ -28,14 +28,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CategoryIcon } from "@/components/visual/CategoryIcon";
 import type { Budget } from "@/entities/Budget";
 import {
   isDuplicateBudget,
   validateBudgetLimit,
   validateCategoryId,
 } from "@/lib/budgetValidation";
-import { DEFAULT_CATEGORIES } from "@/lib/config";
-import { getErrorMessage } from "@/lib/utils";
+import { DEFAULT_CATEGORIES, LOCALE_CONFIG } from "@/lib/config";
+import { cn, getErrorMessage } from "@/lib/utils";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -172,9 +173,9 @@ export function BudgetFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[420px]">
+      <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit Budget" : "Add Budget"}</DialogTitle>
+          <DialogTitle>{isEditing ? "Edit budget" : "New budget"}</DialogTitle>
           <DialogDescription>
             {isEditing
               ? `Update the spending limit for ${
@@ -196,27 +197,34 @@ export function BudgetFormDialog({
               </p>
             </div>
           ) : (
-            <div className="space-y-1">
-              <Label htmlFor="budget-category">Category</Label>
-              <Select value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger
-                  id="budget-category"
-                  className={errors.categoryId ? "border-destructive" : ""}
-                >
-                  <SelectValue placeholder="Select category…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {DEFAULT_CATEGORIES.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.categoryId && (
-                <p className="text-destructive text-xs">{errors.categoryId}</p>
-              )}
-            </div>
+            <fieldset>
+              <legend className="mb-2.5 text-sm font-semibold">Category</legend>
+              <div role="radiogroup" aria-label="Category" className="grid grid-cols-3 gap-2">
+                {DEFAULT_CATEGORIES.map((cat) => {
+                  const selected = categoryId === cat.id;
+                  const taken = existingBudgets.some((b) => b.categoryId === cat.id && b.month === month && b.year === year);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={taken}
+                      onClick={() => setCategoryId(cat.id)}
+                      className={cn(
+                        "focus-visible:ring-ring relative flex min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-2.5 text-[13px] font-medium transition-all outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45",
+                        selected ? "bg-accent text-foreground ring-primary ring-2" : "bg-surface-raised text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <CategoryIcon name={cat.name} size="sm" />
+                      <span className="max-w-full truncate">{cat.name}</span>
+                      {taken && <span className="text-[10px] font-semibold">Already set</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.categoryId && <p className="text-destructive mt-2 text-xs">{errors.categoryId}</p>}
+            </fieldset>
           )}
 
           {/* Month & Year — read-only in edit mode */}
@@ -263,18 +271,25 @@ export function BudgetFormDialog({
           )}
 
           {/* Limit amount */}
-          <div className="space-y-1">
-            <Label htmlFor="budget-limit">Spending limit (£)</Label>
-            <Input
-              id="budget-limit"
-              type="number"
-              min="0.01"
-              step="0.01"
-              placeholder="e.g. 300.00"
-              value={limitStr}
-              onChange={(e) => setLimitStr(e.target.value)}
-              className={errors.limitAmount ? "border-destructive" : ""}
-            />
+          <div className="space-y-1.5">
+            <Label htmlFor="budget-limit" className="text-sm font-semibold">
+              Monthly limit
+            </Label>
+            <div className="relative">
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl font-semibold">
+                {LOCALE_CONFIG.symbol}
+              </span>
+              <Input
+                id="budget-limit"
+                type="text"
+                inputMode="decimal"
+                placeholder="300"
+                value={limitStr}
+                onChange={(e) => setLimitStr(e.target.value.replace(/[^\d.]/g, ""))}
+                aria-invalid={Boolean(errors.limitAmount)}
+                className="figure h-16 rounded-2xl pl-11 text-3xl font-semibold"
+              />
+            </div>
             {errors.limitAmount && (
               <p className="text-destructive text-xs">{errors.limitAmount}</p>
             )}
@@ -287,7 +302,7 @@ export function BudgetFormDialog({
             </p>
           )}
 
-          <DialogFooter className="pt-2">
+          <DialogFooter className="gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
@@ -300,7 +315,7 @@ export function BudgetFormDialog({
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              {isEditing ? "Save changes" : "Add budget"}
+              {isEditing ? "Save changes" : "Create budget"}
             </Button>
           </DialogFooter>
         </form>

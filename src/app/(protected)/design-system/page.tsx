@@ -2,6 +2,7 @@ import { CalendarDays, Plus, ReceiptText, Search, Upload, Wallet } from "lucide-
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { VisualSystemShowcase } from "@/components/design-system/VisualSystemShowcase";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Meter } from "@/components/shared/Meter";
@@ -99,6 +100,10 @@ export default function DesignSystemPage() {
         }
         title="Design system"
       />
+
+      <Section title="3D visual system" description="Original dimensional illustrations, category tiles and premium components (Evergreen & Lime).">
+        <VisualSystemShowcase />
+      </Section>
 
       <Section
         description="Semantic colour tokens. Text pairs meet WCAG AA (4.5:1) in both themes."

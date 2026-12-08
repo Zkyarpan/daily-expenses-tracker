@@ -47,7 +47,7 @@ const SEVERITY = {
   warning: {
     chip: "bg-warning/12 text-warning",
     icon: Bell,
-    label: "Nearly there",
+    label: "Close to limit",
     lead: "Some budgets are close to their limit",
   },
 } as const;
