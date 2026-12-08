@@ -1,94 +1,158 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CircleNotch, Eye, EyeSlash } from "@phosphor-icons/react";
+import {
+  BellRinging,
+  Check,
+  CircleNotch,
+  Eye,
+  EyeSlash,
+  ShoppingCart,
+  Sparkle,
+  WarningCircle,
+} from "@phosphor-icons/react";
+import Link from "next/link";
 
 import { LogoMark } from "@/components/brand/Logo";
+import { CoinsIllustration, WalletIllustration } from "@/components/illustrations/Illustrations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-/**
- * Shared layout for every auth screen (sign in, sign up, forgot password,
- * set new password): brand panel on the left (desktop), form on the right.
- * Taken from the original login page so all four screens look the same.
- */
-
 export const AUTH_INPUT_CLASS =
   // 16px text on phones: anything smaller makes iPhones zoom in on tap.
-  "h-12 rounded-2xl border-2 px-4 text-base md:text-sm focus-visible:border-primary";
+  "h-12 rounded-2xl px-4 text-base md:text-[15px]";
 
 export const AUTH_LABEL_CLASS = "text-sm font-semibold";
 
 export const AUTH_LINK_CLASS =
-  "font-semibold text-primary transition-colors hover:text-primary/80";
+  "font-semibold text-primary underline-offset-4 transition-colors hover:underline";
 
 interface AuthShellProps {
   children: React.ReactNode;
-  /** Bullet points in the brand panel. */
-  features: string[];
+  /** Short benefit chips under the brand-panel headline. */
+  features?: string[];
   /** Supporting line under the brand-panel headline. */
   heroText: string;
   /** Large headline in the brand panel. */
   heroTitle: string;
 }
 
-export function AuthShell({ children, features, heroText, heroTitle }: AuthShellProps) {
+/** Frosted floating UI chip inside the 3D scene (illustrative, not real data). */
+function SceneChip({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="bg-background app-backdrop flex min-h-svh overflow-x-clip">
-      {/* Left — brand panel: deep teal with a soft glow and dot grid */}
-      <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-[linear-gradient(150deg,#009689_0%,#00746d_45%,#003f3f_100%)] p-12 text-white lg:flex">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.14]"
-          style={{
-            backgroundImage: "radial-gradient(rgba(255,255,255,0.9) 1px, transparent 1px)",
-            backgroundSize: "22px 22px",
-          }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-40 -right-32 size-[30rem] rounded-full bg-[#f9d04f]/20 blur-3xl"
-        />
+    <div
+      className={cn(
+        "absolute flex items-center gap-3 rounded-2xl border border-white/15 bg-white/12 px-3.5 py-3 text-white shadow-[0_20px_40px_-16px_rgb(0_0_0/0.5)] backdrop-blur-md",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
 
-        {/* Logo only */}
-        <div className="relative z-10">
-          <LogoMark className="size-14 drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]" title="Daily Expenses" />
-        </div>
+/** The large dimensional scene on the right of the desktop auth screens. */
+function AuthScene() {
+  return (
+    <div aria-hidden className="relative mx-auto aspect-square w-full max-w-[520px]">
+      {/* Halo */}
+      <div className="absolute inset-[12%] rounded-full bg-[#C9F36B]/25 blur-3xl" />
+      <WalletIllustration className="absolute inset-x-[6%] top-[14%] w-[88%] drop-shadow-[0_40px_50px_rgb(0_0_0/0.35)]" />
+      <CoinsIllustration className="absolute bottom-[2%] left-[0%] w-[30%]" />
 
-        {/* Hero text */}
-        <div className="relative z-10 space-y-8">
-          <div className="space-y-4">
-            <h2 className="text-4xl leading-tight font-bold text-white" style={{ letterSpacing: "-0.035em" }}>
-              {heroTitle}
-            </h2>
-            <p className="text-base leading-relaxed text-white/75">{heroText}</p>
+      <SceneChip className="float-b top-[12%] left-[2%]">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-[#C9F36B] text-[#15251E]">
+          <ShoppingCart size={18} weight="duotone" />
+        </span>
+        <span className="w-32">
+          <span className="block text-xs font-semibold">Groceries budget</span>
+          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/20">
+            <span className="block h-full w-[64%] rounded-full bg-[#C9F36B]" />
+          </span>
+          <span className="mt-1 block text-[10px] text-white/70">On track · 64% used</span>
+        </span>
+      </SceneChip>
+
+      <SceneChip className="float-c right-[0%] bottom-[16%]">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-white/90 text-[#B7791F]">
+          <BellRinging size={18} weight="duotone" />
+        </span>
+        <span>
+          <span className="block text-xs font-semibold">Heads up at 80%</span>
+          <span className="block text-[10px] text-white/70">Alerts before you overspend</span>
+        </span>
+      </SceneChip>
+    </div>
+  );
+}
+
+/**
+ * Shared layout for every auth screen (sign in, sign up, forgot password,
+ * set new password). Desktop: a calm form column on the left and a deep
+ * evergreen stage with an original 3D wallet scene on the right. Phones: one
+ * column with a compact illustration, comfortable inputs and a full-width
+ * primary action. No horizontal overflow at 320px.
+ */
+export function AuthShell({ children, features = [], heroText, heroTitle }: AuthShellProps) {
+  return (
+    <div className="bg-background app-backdrop flex min-h-svh overflow-x-clip lg:p-3">
+      {/* Form column */}
+      <div className="flex min-w-0 flex-1 flex-col px-5 py-6 sm:px-10 lg:px-14 lg:py-8">
+        <Link
+          href="/login"
+          className="focus-visible:ring-ring flex w-fit items-center gap-2.5 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <LogoMark className="size-9" />
+          <span className="text-[15px] font-semibold tracking-tight">
+            Daily<span className="text-muted-foreground font-medium"> Expenses</span>
+          </span>
+        </Link>
+
+        <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-8 lg:py-12">
+          {/* Phones and tablets: a compact version of the scene */}
+          <div aria-hidden className="relative mb-7 flex h-36 items-end justify-center overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,#1E9466,#0F5E40_60%,#0B3A28)] lg:hidden">
+            <div className="texture-dots absolute inset-0 opacity-20 invert" />
+            <div className="absolute -top-10 -right-6 size-40 rounded-full bg-[#C9F36B]/30 blur-2xl" />
+            <WalletIllustration className="relative -mb-3 h-36 w-auto" />
           </div>
+          {children}
+        </main>
 
-          <ul className="space-y-3.5">
-            {features.map((feature) => (
-              <li key={feature} className="flex items-center gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#f9d04f] text-[#382500]">
-                  <Check size={12} weight="bold" aria-hidden />
-                </span>
-                <span className="text-sm font-medium text-white/85">{feature}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="relative z-10 text-xs font-medium text-white/55">© {new Date().getFullYear()}</p>
+        <p className="text-muted-foreground text-center text-xs lg:text-left">
+          Private by design — your records are only visible to your account.
+        </p>
       </div>
 
-      {/* Right — form panel */}
-      <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:px-6 sm:py-12">
-        <div className="w-full max-w-sm">
-          {/* Mobile: logo only */}
-          <div className="mb-8 flex justify-center sm:mb-10 lg:hidden">
-            <LogoMark className="size-14 drop-shadow-lg sm:size-16" title="Daily Expenses" />
-          </div>
+      {/* Brand stage (desktop) */}
+      <div className="relative hidden w-[52%] max-w-[860px] flex-col overflow-hidden rounded-[32px] bg-[linear-gradient(155deg,#1A8A5F_0%,#0F5E40_45%,#0A3324_100%)] p-12 text-white lg:flex xl:p-14">
+        <div aria-hidden className="texture-dots pointer-events-none absolute inset-0 opacity-25 invert" />
+        <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 size-[28rem] rounded-full bg-[#C9F36B]/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-20 size-[26rem] rounded-full bg-[#36C08C]/25 blur-3xl" />
 
-          {children}
+        <div className="relative z-10 max-w-md">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#E4FFB0] ring-1 ring-white/15">
+            <Sparkle size={12} weight="fill" aria-hidden />
+            Smart budget alerts built in
+          </p>
+          <h2 className="mt-5 text-[2.6rem] leading-[1.05] font-semibold text-white xl:text-5xl" style={{ letterSpacing: "-0.045em" }}>
+            {heroTitle}
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-white/75">{heroText}</p>
+          {features.length > 0 && (
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {features.map((feature) => (
+                <li key={feature} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 ring-1 ring-white/10">
+                  <Check size={12} weight="bold" className="text-[#C9F36B]" aria-hidden />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="relative z-10 mt-auto pt-8">
+          <AuthScene />
         </div>
       </div>
     </div>
@@ -98,12 +162,23 @@ export function AuthShell({ children, features, heroText, heroTitle }: AuthShell
 /** Page heading above the form. */
 export function AuthHeading({ subtitle, title }: { subtitle: React.ReactNode; title: string }) {
   return (
-    <div className="mb-8">
-      <h1 className="text-[1.75rem] leading-tight font-bold sm:text-3xl" style={{ letterSpacing: "-0.035em" }}>
+    <div className="mb-7">
+      <h1 className="text-[1.85rem] leading-tight font-semibold sm:text-[2.1rem]" style={{ letterSpacing: "-0.045em" }}>
         {title}
       </h1>
-      <p className="text-muted-foreground mt-2 text-sm">{subtitle}</p>
+      <p className="text-muted-foreground mt-2 text-[15px] leading-6">{subtitle}</p>
     </div>
+  );
+}
+
+/** Inline message under a field; linked with aria-describedby. */
+export function FieldError({ children, id }: { children?: React.ReactNode; id: string }) {
+  if (!children) return null;
+  return (
+    <p id={id} className="text-destructive flex items-center gap-1.5 text-[13px] font-medium">
+      <WarningCircle size={14} weight="fill" aria-hidden />
+      {children}
+    </p>
   );
 }
 
@@ -112,9 +187,10 @@ export function AuthError({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="alert"
-      className="border-destructive/20 bg-destructive/8 text-destructive rounded-2xl border px-4 py-3.5 text-sm font-medium"
+      className="border-destructive/20 bg-destructive/8 text-destructive flex items-start gap-2.5 rounded-2xl border px-4 py-3.5 text-sm font-medium"
     >
-      {children}
+      <WarningCircle size={18} weight="fill" className="mt-px shrink-0" aria-hidden />
+      <span>{children}</span>
     </div>
   );
 }
@@ -130,7 +206,13 @@ export function AuthSubmit({
   loadingText: string;
 }) {
   return (
-    <Button type="submit" className="h-12 w-full rounded-2xl text-sm font-bold" disabled={loading} size="lg">
+    <Button
+      type="submit"
+      className="h-12 w-full rounded-2xl text-[15px] font-semibold"
+      disabled={loading}
+      aria-busy={loading}
+      size="lg"
+    >
       {loading ? (
         <>
           <CircleNotch size={16} weight="bold" className="animate-spin" />
@@ -220,10 +302,10 @@ export function AuthNotice({
 }) {
   return (
     <div role="status">
-      <span className="bg-muted text-foreground ring-border mb-6 flex size-14 items-center justify-center rounded-2xl ring-1">
+      <span className="cat-tile mb-6 flex size-16 items-center justify-center rounded-[20px]" style={{ "--cat": "oklch(0.52 0.115 160)" } as React.CSSProperties}>
         {icon}
       </span>
-      <h1 className="text-3xl font-bold" style={{ letterSpacing: "-0.035em" }}>
+      <h1 className="text-3xl font-semibold" style={{ letterSpacing: "-0.045em" }}>
         {title}
       </h1>
       <div className="text-muted-foreground mt-3 space-y-2 text-sm leading-relaxed">{children}</div>
