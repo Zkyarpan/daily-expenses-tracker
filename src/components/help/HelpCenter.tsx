@@ -1,9 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUp, ChevronDown, Compass, LifeBuoy, Loader2, MessagesSquare, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUp, ChevronDown, Compass, LifeBuoy, Loader2, MessagesSquare } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { useQuickAdd } from "@/components/money/QuickAddProvider";
 import { useEngagement } from "@/components/onboarding/EngagementProvider";
@@ -19,7 +18,6 @@ import { withCurrencySymbol } from "@/lib/currency";
 import { HELP_TOPICS, type HelpAction, type HelpTopic, matchTopic, MONEY_QUESTIONS } from "@/lib/help/topics";
 import { markDone } from "@/lib/onboarding/prefs";
 import { getIsDemoMode } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Context: any button in the app can open the panel
@@ -343,7 +341,6 @@ function HelpPanel({
 export function HelpProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState<string | null>(null);
-  const pathname = usePathname();
 
   const openHelp = useCallback((q?: string) => {
     setQuestion(q ?? null);
@@ -364,27 +361,12 @@ export function HelpProvider({ children }: { children: React.ReactNode }) {
   }, [openHelp]);
 
   const value = useMemo(() => ({ openHelp }), [openHelp]);
-  // The assistant page is already a chat, so no floating button there.
-  const showLauncher = pathname !== "/assistant";
+  // No floating launcher: help is in the sidebar, the phone "More" sheet,
+  // the account menu, ⌘K and the "?" key, so nothing covers page content.
 
   return (
     <HelpContext.Provider value={value}>
       {children}
-      {showLauncher && (
-        <button
-          type="button"
-          onClick={() => openHelp()}
-          aria-label="Need help? Ask a question"
-          className={cn(
-            // Desktop only; on phones and tablets help lives in the menu, so
-            // nothing floats over the content or the save bar.
-            "bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring fixed right-5 bottom-5 z-30 hidden h-11 items-center gap-2 rounded-full pr-4 pl-3.5 text-sm font-semibold shadow-lg transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none lg:inline-flex print:hidden",
-          )}
-        >
-          <Sparkles className="size-4" aria-hidden />
-          Need help?
-        </button>
-      )}
       <HelpPanel
         open={open}
         initialQuestion={question}

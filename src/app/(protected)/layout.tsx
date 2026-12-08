@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { HelpProvider } from "@/components/help/HelpCenter";
 import { AppFooter } from "@/components/layout/AppFooter";
-import Navbar from "@/components/layout/Navbar";
+import { AppSidebar, SIDEBAR_COOKIE } from "@/components/layout/AppSidebar";
+import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { SectionTabs } from "@/components/layout/SectionTabs";
+import { TopBar } from "@/components/layout/TopBar";
 import { QuickAddProvider } from "@/components/money/QuickAddProvider";
 import { EngagementProvider } from "@/components/onboarding/EngagementProvider";
 import { AlertsShell } from "@/components/providers/AlertsShell";
@@ -25,6 +29,8 @@ export default async function AppLayout({
   children: React.ReactNode;
 }>) {
   const supabase = await createServerClient();
+  // Sidebar width is remembered in a cookie so the server renders it right.
+  const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "1";
 
   // If Supabase is configured, enforce authentication at the layout level.
   // The middleware already handles the redirect, but this is a defence-in-depth
@@ -92,19 +98,26 @@ export default async function AppLayout({
               needsSetup={user?.needsSetup ?? false}
             >
               {/* overflow-x-clip: nothing can make phones scroll (or zoom out) sideways;
-                  unlike overflow-hidden it keeps the sticky top bar working. */}
+                  unlike overflow-hidden it keeps the sticky bars working. */}
               <HelpProvider>
-              <div className="app-backdrop bg-background flex min-h-svh flex-col overflow-x-clip">
-                <Navbar />
-                <main
-                  className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-10"
-                  id="main-content"
-                  tabIndex={-1}
-                >
-                  {children}
-                </main>
-                <AppFooter />
-              </div>
+                <div className="app-backdrop bg-background flex min-h-svh overflow-x-clip">
+                  <AppSidebar initialCollapsed={sidebarCollapsed} />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <TopBar />
+                    <main
+                      className="mx-auto w-full max-w-[1320px] flex-1 px-4 pt-2 pb-10 outline-none sm:px-6 lg:px-10 lg:pt-4"
+                      id="main-content"
+                      tabIndex={-1}
+                    >
+                      <SectionTabs />
+                      {children}
+                    </main>
+                    <AppFooter />
+                    {/* Room for the phone tab bar, so it never covers the footer. */}
+                    <div aria-hidden className="h-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom))] shrink-0 lg:hidden" />
+                  </div>
+                  <MobileTabBar />
+                </div>
               </HelpProvider>
             </EngagementProvider>
           </QuickAddProvider>

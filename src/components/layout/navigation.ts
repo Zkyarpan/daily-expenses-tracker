@@ -1,15 +1,19 @@
 import {
+  ArrowsLeftRight,
+  Bank,
   ChartBar,
-  ChartLine,
+  ChartLineUp,
   Checks,
   CurrencyCircleDollar,
   Database,
+  Gauge,
+  Gear,
   Gift,
   HandCoins,
   House,
   type Icon,
+  Info,
   Lifebuoy,
-  PiggyBank,
   Receipt,
   Sparkle,
   Target,
@@ -27,90 +31,81 @@ export interface NavItem {
   url: string;
 }
 
-export interface NavGroup {
-  /** "links" render straight in the top bar; "menu" renders a dropdown. */
-  display: "links" | "menu";
-  items: NavItem[];
-  /** Menu label / palette heading. */
-  label: string;
+/** One of the six primary destinations, with the pages that live inside it. */
+export interface NavSection extends NavItem {
+  /** Pages inside this section, shown as tabs at the top of each of them (first = the section's own page). */
+  pages: NavItem[];
+  /** Shorter label for the phone tab bar. */
+  short?: string;
 }
 
+const page = (title: string, url: string, icon: Icon, hint: string, related?: string[]): NavItem => ({
+  hint,
+  icon,
+  related,
+  title,
+  url,
+});
+
 /**
- * Single source of truth for app navigation: the top bar, the mobile menu,
- * the footer and the ⌘K command palette all read from here. Add new routes
- * to this list.
+ * Single source of truth for app navigation. The sidebar, the top bar title,
+ * the in-page section tabs, the phone tab bar and "More" sheet, the footer
+ * and the ⌘K palette all read from here — add new routes to a section.
  *
- * Kept deliberately flat: the pages people use most are direct links, and a
- * single small "More" menu holds the rest. Import and Yearly charts are not
- * in the bar — they open from inside Expenses and Analytics (and ⌘K/footer).
+ * Six destinations keep the app simple; everything else lives inside the
+ * section it belongs to (progressive disclosure):
+ * - Transactions: all expenses, import, lend & borrow
+ * - Insights: analytics, yearly charts, Ask AI
+ * - Goals: savings plan, trackers, wishlist
+ * - Settings: profile, exchange rates, help, about
  */
-export const NAV_GROUPS: NavGroup[] = [
+export const NAV_SECTIONS: NavSection[] = [
   {
-    display: "links",
-    items: [
-      { hint: "Your money at a glance", icon: House, title: "Home", url: "/" },
-      {
-        hint: "Add, edit and review expenses",
-        icon: Receipt,
-        related: ["/import-expenses"],
-        title: "Expenses",
-        url: "/expenses",
-      },
-      { hint: "Monthly limits per category", icon: PiggyBank, title: "Budgets", url: "/budgets" },
-      { hint: "Salary, bills, goals and what's left", icon: Target, title: "Plan", url: "/plan" },
-      {
-        hint: "Compare periods and export reports",
-        icon: ChartLine,
-        related: ["/yearly-charts"],
-        title: "Analytics",
-        url: "/analytics",
-      },
-    ],
-    label: "Pages",
+    ...page("Overview", "/", House, "Your money at a glance"),
+    pages: [],
+    short: "Home",
   },
   {
-    display: "menu",
-    items: [
-      { hint: "Who owes who, and what's settled", icon: HandCoins, title: "Lend & borrow", url: "/lend-borrow" },
-      { hint: "Things to buy and save up for", icon: Gift, title: "Wishlist", url: "/wishlist" },
-      { hint: "Debt, savings and loans", icon: Checks, title: "Trackers", url: "/trackers" },
+    ...page("Transactions", "/expenses", Receipt, "Add, search and edit what you spend"),
+    pages: [
+      page("All transactions", "/expenses", Receipt, "Add, search and edit what you spend"),
+      page("Import", "/import-expenses", UploadSimple, "CSV or PDF bank statements"),
+      page("Lend & borrow", "/lend-borrow", HandCoins, "Who owes who, and what's settled"),
     ],
-    label: "More",
   },
   {
-    display: "links",
-    items: [{ hint: "Ask about your money in plain English", icon: Sparkle, title: "Ask AI", url: "/assistant" }],
-    label: "AI",
+    ...page("Budgets", "/budgets", Gauge, "Monthly limits per category, with alerts"),
+    pages: [],
+  },
+  {
+    ...page("Insights", "/analytics", ChartLineUp, "Trends, categories and reports"),
+    pages: [
+      page("Analytics", "/analytics", ChartLineUp, "Compare periods and export reports"),
+      page("Yearly charts", "/yearly-charts", ChartBar, "Month, category and member charts"),
+      page("Ask AI", "/assistant", Sparkle, "Ask about your money in plain English"),
+    ],
+  },
+  {
+    ...page("Goals", "/plan", Target, "Savings goals, bills and what's left"),
+    pages: [
+      page("Savings plan", "/plan", Target, "Salary, bills, goals and what's left"),
+      page("Trackers", "/trackers", Checks, "Debt, savings and loans"),
+      page("Wishlist", "/wishlist", Gift, "Things to buy and save up for"),
+    ],
+  },
+  {
+    ...page("Settings", "/profile", Gear, "Profile, currency, appearance and data"),
+    pages: [
+      page("Settings", "/profile", UserCircle, "Profile, security, preferences and data"),
+      page("Exchange rates", "/rates", CurrencyCircleDollar, "Live rates and a converter"),
+      page("Help", "/help", Lifebuoy, "FAQs, the tour and report a problem"),
+      page("About", "/credits", Info, "Project, coursework and credits"),
+    ],
   },
 ];
 
-/** Opened from inside pages (Expenses → Import, Analytics → Yearly charts), the footer and ⌘K. */
-export const TOOLS_GROUP: NavGroup = {
-  display: "menu",
-  items: [
-    { hint: "CSV or PDF bank statements", icon: UploadSimple, title: "Import", url: "/import-expenses" },
-    { hint: "Month, category and member charts", icon: ChartBar, title: "Yearly charts", url: "/yearly-charts" },
-    { hint: "GBP, USD, NPR and more — rates and a converter", icon: CurrencyCircleDollar, title: "Exchange rates", url: "/rates" },
-  ],
-  label: "Tools",
-};
-
-/** Account pages: reached from the account menu, footer and ⌘K. */
-export const ACCOUNT_GROUP: NavGroup = {
-  display: "menu",
-  items: [
-    { hint: "Name, picture, password and data", icon: UserCircle, title: "Profile", url: "/profile" },
-    { hint: "Fill the app with realistic test data", icon: Database, title: "Load sample data", url: "/profile?tab=data" },
-    { hint: "FAQs, the tour and report a problem", icon: Lifebuoy, title: "Help & support", url: "/help" },
-  ],
-  label: "Account",
-};
-
-/** Every page, for the ⌘K palette. */
-export const ALL_NAV_GROUPS: NavGroup[] = [...NAV_GROUPS, TOOLS_GROUP, ACCOUNT_GROUP];
-
-/** `data-tour` id for a nav link, targeted by the product tour (e.g. "nav-expenses"). */
-export const tourId = (url: string) => `nav-${url === "/" ? "home" : url.slice(1)}`;
+/** Every URL that belongs to a section (its own page plus its inner pages). */
+const sectionUrls = (section: NavSection) => [section.url, ...section.pages.map((p) => p.url)];
 
 export const isRouteActive = (pathname: string, url: string) =>
   url === "/" ? pathname === "/" : pathname === url || pathname.startsWith(`${url}/`);
@@ -119,11 +114,45 @@ export const isRouteActive = (pathname: string, url: string) =>
 export const isItemActive = (pathname: string, item: NavItem) =>
   [item.url, ...(item.related ?? [])].some((url) => isRouteActive(pathname, url));
 
-/** Nav item and section for the current route. */
-export const findNavEntry = (pathname: string) => {
-  for (const group of ALL_NAV_GROUPS) {
-    const item = group.items.find((i) => isRouteActive(pathname, i.url));
-    if (item) return { item, section: group.label };
-  }
-  return null;
+/** The primary section that owns the current route. */
+export const findSection = (pathname: string): NavSection | null =>
+  NAV_SECTIONS.find((s) => sectionUrls(s).some((url) => isRouteActive(pathname, url))) ?? null;
+
+/** The specific page (inside its section) for the current route. */
+export const findPage = (pathname: string): NavItem | null => {
+  const section = findSection(pathname);
+  if (!section) return null;
+  return section.pages.find((p) => isRouteActive(pathname, p.url)) ?? section;
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Flat groups for the ⌘K palette, footer, help page and 404 page.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface NavGroup {
+  items: NavItem[];
+  /** Group heading. */
+  label: string;
+}
+
+/** Every page grouped by section, for the ⌘K palette. */
+export const ALL_NAV_GROUPS: NavGroup[] = NAV_SECTIONS.map((s) => ({
+  items: s.pages.length ? s.pages : [s],
+  label: s.title,
+}));
+
+/** The six destinations as one group (404 page, help page shortcuts). */
+export const NAV_GROUPS: NavGroup[] = [{ items: NAV_SECTIONS, label: "Pages" }];
+
+/** Extra shortcuts in ⌘K that are not pages of their own. */
+export const SHORTCUTS_GROUP: NavGroup = {
+  items: [
+    page("Load sample data", "/profile?tab=data", Database, "Fill the app with realistic test data"),
+    page("Currency & appearance", "/profile?tab=preferences", ArrowsLeftRight, "Pick your currency and theme"),
+    page("Bank statement import", "/import-expenses", Bank, "CSV or PDF"),
+  ],
+  label: "Shortcuts",
+};
+
+/** `data-tour` id for a nav link, targeted by the product tour (e.g. "nav-expenses"). */
+export const tourId = (url: string) => `nav-${url === "/" ? "home" : url.slice(1)}`;

@@ -17,7 +17,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 
-import { ALL_NAV_GROUPS } from "./navigation";
+import { ALL_NAV_GROUPS, SHORTCUTS_GROUP } from "./navigation";
 
 const THEMES = [
   { icon: Sun, label: "Light", value: "light" },
@@ -54,10 +54,10 @@ export function CommandPalette() {
       <CommandInput placeholder="Search pages or actions…" />
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
-        {ALL_NAV_GROUPS.map((group) => (
+        {[...ALL_NAV_GROUPS, SHORTCUTS_GROUP].map((group) => (
           <CommandGroup key={group.label} heading={group.label}>
             {group.items.map(({ hint, icon: Icon, title, url }) => (
-              <CommandItem key={url} value={`${title} ${hint}`} onSelect={() => handleSelect(url)}>
+              <CommandItem key={`${group.label}-${url}`} value={`${title} ${hint}`} onSelect={() => handleSelect(url)}>
                 <Icon className="size-4" aria-hidden />
                 <span>{title}</span>
                 <span className="text-muted-foreground ml-auto truncate text-xs">{hint}</span>
