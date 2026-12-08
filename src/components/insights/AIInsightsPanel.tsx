@@ -70,7 +70,7 @@ const InsightCard = ({ insight }: { insight: Insight }) => {
   const style = KIND_STYLE[insight.kind];
   const Icon = style.icon;
   return (
-    <li className="flex gap-3 rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
+    <li className="bg-surface-raised flex gap-3 rounded-2xl p-4">
       <span
         className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", style.bg, style.text)}
         aria-hidden
@@ -113,7 +113,7 @@ const FiguresUsed = ({ summary }: { summary: InsightsResponse["summary"] }) => {
   }
 
   return (
-    <details className="group rounded-lg border border-border/60 px-4 py-3 text-sm">
+    <details className="group bg-surface-raised rounded-2xl px-4 py-3 text-sm">
       <summary className="cursor-pointer select-none font-medium text-muted-foreground hover:text-foreground transition-colors">
         Figures used for {summary.period.label}
       </summary>
@@ -139,14 +139,14 @@ export function AIInsightsPanel() {
   const generate = () => insights.mutate({ month: period.month0 + 1, year: period.year });
 
   return (
-    <Card className="shadow-sm" aria-labelledby="ai-insights-title">
+    <Card className="border-0 shadow-md" aria-labelledby="ai-insights-title">
       <CardHeader className="flex flex-col gap-4 px-4 pb-4 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <CardTitle
             id="ai-insights-title"
             className="flex items-center gap-2 text-base font-semibold"
           >
-            <span className="flex size-6 items-center justify-center rounded-md bg-primary/10">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10">
               <Sparkles className="size-3.5 text-primary" aria-hidden />
             </span>
             AI spending insights

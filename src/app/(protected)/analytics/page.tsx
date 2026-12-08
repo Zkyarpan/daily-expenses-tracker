@@ -2,14 +2,16 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChartColumn, Download, Loader2, ReceiptText, Upload } from "lucide-react";
+import { Download, Loader2, ReceiptText, Upload } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import AnalyticsFilters from "@/components/analytics/AnalyticsFilters";
+import AnalyticsHighlights from "@/components/analytics/AnalyticsHighlights";
 import AnalyticsOverview from "@/components/analytics/AnalyticsOverview";
 import AnalyticsReports from "@/components/analytics/AnalyticsReports";
 import { expensesData } from "@/components/expenses/data/expenseData";
+import { AIInsightsPanel } from "@/components/insights/AIInsightsPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -18,12 +20,14 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { useAnalytics } from "@/hooks/analytics/useAnalytics";
 import {
+  type DateRange,
   formatRangeLabel,
   fullReportCsv,
   type PeriodSelection,
   rangeLengthInDays,
   toDateKey,
 } from "@/lib/analytics";
+import { LOCALE_CONFIG } from "@/lib/config";
 import { parseLocalDate } from "@/lib/dateUtils";
 import { downloadCsv } from "@/lib/downloadCsv";
 import { getIsDemoMode } from "@/lib/supabase";
@@ -60,6 +64,12 @@ const comparisonLabelFor = (selection: PeriodSelection, previousStart: Date, day
   }
   if (selection.kind === "year") return `vs ${selection.year - 1}`;
   return `vs previous ${days} ${days === 1 ? "day" : "days"}`;
+};
+
+const periodLabelFor = (selection: PeriodSelection, range: DateRange) => {
+  if (selection.kind === "year") return String(selection.year);
+  if (selection.kind === "month") return `${SHORT_MONTHS[selection.month]} ${selection.year}`;
+  return formatRangeLabel(range);
 };
 
 const sameSelection = (a: PeriodSelection, b: PeriodSelection) =>
@@ -127,16 +137,10 @@ export default function AnalyticsPage() {
             )}
           </>
         }
-        title="Analytics & reports"
-        description="Understand your spending, compare periods and export financial reports."
+        title="Insights"
+        description="See where your money went, compare periods and export reports, explained in plain words."
         actions={
           <>
-            <Button asChild variant="outline" size="sm" className="gap-1.5">
-              <Link href="/yearly-charts">
-                <ChartColumn className="size-3.5" aria-hidden />
-                Yearly charts
-              </Link>
-            </Button>
             <Button size="sm" className="gap-1.5" onClick={handleExportAll} disabled={!data}>
               <Download className="size-3.5" aria-hidden />
               Export report
@@ -183,6 +187,11 @@ export default function AnalyticsPage() {
 
             {hasPeriodData ? (
               <>
+                <AnalyticsHighlights
+                  data={data}
+                  periodLabel={periodLabelFor(selection, data.range)}
+                  previousLabel={comparisonLabel.replace(/^vs previous /, "the previous ").replace(/^vs /, "")}
+                />
                 <AnalyticsCharts data={data} budgetsStatus={analytics.budgetsStatus} />
                 <AnalyticsReports data={data} budgetsStatus={analytics.budgetsStatus} />
               </>
@@ -221,8 +230,10 @@ export default function AnalyticsPage() {
               Calculated from {analytics.recordsLoaded.toLocaleString("en-GB")} expense
               {analytics.recordsLoaded === 1 ? "" : "s"} loaded for {analytics.years.join(", ")}
               {analytics.computeMs !== null ? ` in ${analytics.computeMs.toFixed(1)} ms` : ""}.
-              Amounts in GBP.
+              Amounts in {LOCALE_CONFIG.currency}.
             </p>
+
+            <AIInsightsPanel />
           </div>
         </div>
       )}

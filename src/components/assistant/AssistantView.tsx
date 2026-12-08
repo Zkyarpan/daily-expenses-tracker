@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUp, Loader2, Lock, MessageSquareText, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUp, Loader2, Lock, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -174,7 +174,12 @@ export function AssistantView() {
     return (
       <div className="space-y-6">
         {header}
-        <EmptyState headingLevel="h2" icon={MessageSquareText} title="Needs a signed-in account" description="The assistant answers from your own saved data." />
+        <EmptyState
+          headingLevel="h2"
+          illustration="chart"
+          title="Ask questions once you're signed in"
+          description="The assistant reads your own saved expenses, budgets and goals. The AI only works out what you're asking; every figure in the answer is calculated from your records. This server is running in demo mode, so there is no account data to ask about."
+        />
       </div>
     );
   }
